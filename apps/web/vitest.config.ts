@@ -5,6 +5,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@sarwa/shared': resolve(__dirname, '../../libs/shared/src/index.ts'),
+      '@web': resolve(__dirname, 'src/app'),
     },
   },
   test: {

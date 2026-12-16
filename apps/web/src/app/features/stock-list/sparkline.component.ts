@@ -8,30 +8,12 @@ let nextId = 0;
 
 @Component({
   selector: 'app-sparkline',
-  host: { class: 'inline-block align-middle', '[class.text-gain]': 'positive()', '[class.text-loss]': '!positive()' },
-  template: `
-    <svg [attr.width]="width" [attr.height]="height" [attr.viewBox]="'0 0 ' + width + ' ' + height" aria-hidden="true" class="overflow-visible">
-      @if (geometry(); as g) {
-        <defs>
-          <linearGradient [attr.id]="gradientId" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="currentColor" stop-opacity="0.28" />
-            <stop offset="100%" stop-color="currentColor" stop-opacity="0" />
-          </linearGradient>
-        </defs>
-        <path [attr.d]="g.area" [attr.fill]="'url(#' + gradientId + ')'" />
-        <polyline
-          [attr.points]="g.line"
-          fill="none"
-          stroke-width="1.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          [class]="positive() ? 'stroke-gain' : 'stroke-loss'"
-        />
-      } @else {
-        <line [attr.x1]="pad" [attr.x2]="width - pad" [attr.y1]="height / 2" [attr.y2]="height / 2" class="stroke-muted-foreground/40" stroke-dasharray="2 3" />
-      }
-    </svg>
-  `,
+  host: {
+    class: 'inline-block align-middle',
+    '[class.text-gain]': 'positive()',
+    '[class.text-loss]': '!positive()',
+  },
+  templateUrl: './sparkline.component.html',
 })
 export class SparklineComponent {
   readonly points = input.required<number[]>();

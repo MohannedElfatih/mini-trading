@@ -2,7 +2,8 @@
 
 - Standalone, zoneless (no NgModules, no `zone.js`). Angular 22 enables `OnPush` by default (omit redundant `changeDetection: ChangeDetectionStrategy.OnPush`) and uses `FetchBackend` by default in `provideHttpClient()` (do not use deprecated `withFetch()`).
 - Use `input()`, `input.required()`, `output()`, `model()`, `computed()`, `effect()` (sparingly), `viewChild()`. No `@Input()` / `@Output()` decorators.
-- Templates use `@if`, `@for` (always with `track`), `@switch`. No `*ngIf` / `*ngFor`.
+- Templates live in separate `.html` files (`templateUrl`) for all multi-line components (only single-line wrappers may use inline `template`). Templates use `@if`, `@for` (always with `track`), `@switch`. No `*ngIf` / `*ngFor`.
+- Use `@web/*` path aliases (`@web/core/...`, `@web/state/...`) for cross-folder imports inside `apps/web` instead of deep `../../` relative paths.
 - Inject with `inject()`, not constructors.
 - State split:
   - `@ngrx/signals` (`signalStore`, `withState`, `withComputed`, `withMethods`) for live WebSocket quotes and UI state (selected symbol, connection status, theme).

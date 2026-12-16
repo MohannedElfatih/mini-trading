@@ -13,7 +13,7 @@ Guidance for every AI agent and developer working in this repo. Detailed, topic-
 1. **Zero deprecated packages.** `@tanstack/angular-query` (never `@tanstack/angular-query-experimental`); `@lucide/angular` (never `lucide-angular`); `@ngrx/signals` only (never `@ngrx/store`, `@ngrx/effects`, classic NgRx).
 2. **`@ngrx/signals` with plain TypeScript methods ONLY.** NO `rxMethod`. NO classic NgRx store/actions/effects/reducers.
 3. **State split.** `@ngrx/signals` stores = live WebSocket quotes and UI state. `@tanstack/angular-query` = REST caching and optimistic mutations (watchlist).
-4. **Angular 22:** standalone components, zoneless (no `zone.js`), `OnPush` is enabled by default (do not add redundant `ChangeDetectionStrategy.OnPush`), `provideHttpClient()` (do not use deprecated `withFetch()`), signal `input()` / `output()` / `computed()`, `@if` / `@for` control flow, **no component `.css` files** (only global `apps/web/src/styles.css`).
+4. **Angular 22:** standalone components, zoneless (no `zone.js`), `OnPush` is enabled by default (do not add redundant `ChangeDetectionStrategy.OnPush`), `provideHttpClient()` (do not use deprecated `withFetch()`), signal `input()` / `output()` / `computed()`, `@if` / `@for` control flow, **separate `.html` template files for every multi-line component** (inline `template` only for single-line wrappers), **no component `.css` files** (only global `apps/web/src/styles.css`).
 5. **NestJS 12 + Fastify:** DTOs with `class-validator` + `class-transformer`, global `ValidationPipe({ whitelist: true, transform: true })`, `@nestjs/platform-ws` (`WsAdapter` + `@WebSocketGateway`) for `/ws`, `@nestjs/terminus` for `/api/health`, global prefix `/api`.
 6. **Financial UI precision:** `tabular-nums` on every price/delta/volume, subtle green/red tick flash, crisp loading / empty / error states.
 7. Shared contracts (DTOs, WS message types) live only in `@sarwa/shared`; never duplicate them in apps.
@@ -33,6 +33,7 @@ libs/ui/<name>  Spartan Helm primitives, one Nx lib each (generated, editable)
 | Alias | Target |
 | --- | --- |
 | `@sarwa/shared` | `libs/shared/src/index.ts` |
+| `@web/*` | `apps/web/src/app/*` (internal to `apps/web` only; enforced by Nx module boundaries) |
 | `@spartan-ng/helm/button` | `libs/ui/button/src/index.ts` |
 | `@spartan-ng/helm/card` | `libs/ui/card/src/index.ts` |
 | `@spartan-ng/helm/input` | `libs/ui/input/src/index.ts` |

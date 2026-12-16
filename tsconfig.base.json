@@ -21,6 +21,9 @@
       "@sarwa/shared": [
         "./libs/shared/src/index.ts"
       ],
+      "@web/*": [
+        "./apps/web/src/app/*"
+      ],
       "@spartan-ng/helm/button": [
         "./libs/ui/button/src/index.ts"
       ],
