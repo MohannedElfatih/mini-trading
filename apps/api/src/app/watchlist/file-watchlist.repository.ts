@@ -8,7 +8,10 @@ const DEFAULT_SYMBOLS = ['AAPL', 'NVDA'];
 @Injectable()
 export class FileWatchlistRepository implements WatchlistRepository {
   private readonly logger = new Logger(FileWatchlistRepository.name);
-  private readonly filePath = path.resolve(process.cwd(), 'data/watchlist.json');
+  private readonly filePath = path.resolve(
+    process.cwd(),
+    process.env['WATCHLIST_FILE_PATH'] || 'data/watchlist.json',
+  );
   private cache: string[] | null = null;
   private queue: Promise<unknown> = Promise.resolve();
 

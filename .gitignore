@@ -58,3 +58,5 @@ data/watchlist.json
 tmp
 .angular
 *.tsbuildinfo
+test-results
+playwright-report

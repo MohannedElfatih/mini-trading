@@ -83,6 +83,18 @@
         "staticFilePath": "dist/apps/web/browser",
         "spa": true
       }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production"
+      ],
+      "options": {
+        "command": "vitest run",
+        "cwd": "apps/web"
+      }
     }
   }
 }
