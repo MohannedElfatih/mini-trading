@@ -1,4 +1,22 @@
-# Sarwa Mini Trading App
+# Developer Notes (Handwritten)
+
+A table below already explains the architectural decisions but I wanted to expand a bit more.
+
+- "Quicker" frameworks like React are flexible but unclear architecturally and require gathering community packages for core features like form validation. Opinionated frameworks also help AI agents as they struggle with architecture, and have ready made MCPs.
+
+- Monorepo might be overkill for a simple application, but it helps in the long run. I thought of using Bun instead of pnpm, but pnpm is mature and with Nx caching we don't need Bun's speed.
+
+- NgRx redux pattern is tedious to work with, so I chose ngrx/signals instead.
+
+
+I also want to document some of the pitfalls AI fell into. These are small scale, but emphasize why AI-generated code can add technical debt.
+
+ 
+- Constantly using deprecated packages, even after given MCP and access to latest docs e.g. Angular withFetch().
+- Writing Health/WebSocket implementations instead of using NestJS provided packages (Terminus & platform-ws).
+- Using **document** and **localStorage** in ThemeService, which would break future SSR compatibility.
+
+# Mini Trading App
 
 A small trading app: a live-updating stock list, a stock detail page with an interactive chart, and a persisted watchlist. Angular 22 web app, NestJS 12 API, one Nx monorepo.
 
