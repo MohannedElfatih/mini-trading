@@ -1,109 +1,114 @@
-# New Nx Repository
+# Sarwa Mini Trading App
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+A small trading app: a live-updating stock list, a stock detail page with an interactive chart, and a persisted watchlist. Angular 22 web app, NestJS 12 API, one Nx monorepo.
 
-✨ Your new, shiny [Nx workspace](https://nx.dev) is ready ✨.
+## Overview
 
-[Learn more about this workspace setup and its capabilities](https://nx.dev/docs/technologies/typescript/introduction?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
+- **Stock list** – 18 US stocks and ETFs streamed over WebSocket. Rows flash on each tick (green/red) and show a sparkline. Sortable, searchable, with a watchlist star per row.
+- **Stock detail** – [`lightweight-charts`](https://github.com/tradingview/lightweight-charts) v5 chart over `1D` / `1W` / `1M` / `3M` / `1Y` / `ALL`, Area/Candlestick toggle, crosshair price scrubbing, live updates on `1D`, key stats and range bars.
+- **Watchlist** – persisted on the server; toggles update the UI optimistically and roll back on error.
 
-🚀 If you haven't connected to Nx Cloud yet, [complete your setup here](https://cloud.nx.app/get-started). Get faster builds with remote caching, distributed task execution, and self-healing CI. [See how your workspace can benefit](#nx-cloud).
+Market data is simulated: a deterministic OHLCV history generator plus a live GBM (geometric Brownian motion) tick simulator. No external data provider or API key is needed.
 
-## Generate a library
+## Quick start
 
-```sh
-npx nx g @nx/js:lib packages/pkg1 --publishable --importPath=@my-org/pkg1
+Prerequisites: Node.js 24+, pnpm 9+.
+
+```bash
+pnpm install
+pnpm dev
 ```
 
-## Run tasks
+| Service | URL |
+| --- | --- |
+| Web UI | http://localhost:4200 |
+| API | http://localhost:3000/api |
+| WebSocket | ws://localhost:3000/ws |
 
-To build the library use:
+The web dev server proxies `/api` and `/ws` to port 3000 (`apps/web/proxy.conf.json`), so the browser only talks to `:4200`.
 
-```sh
-npx nx run pkg1:build
+Other commands (all run through Nx):
+
+```bash
+pnpm build   # nx run-many -t build
+pnpm lint    # nx run-many -t lint
+pnpm test    # nx run-many -t test
+pnpm e2e     # Playwright smoke test (added by Phase 5A)
 ```
 
-To run any task with Nx use:
+**Windows:** if Nx fails with a socket/daemon error caused by a long `%TEMP%` path, set a short directory first, e.g. `$env:NX_SOCKET_DIR = "C:\tmp\nx"` (PowerShell).
 
-```sh
-npx nx run <project-name>:<target>
+## Architecture and key decisions
+
+| Area | Choice | Why |
+| --- | --- | --- |
+| Frameworks | Angular 22 (signals-first, zoneless, OnPush) + NestJS 12 on Fastify | Opinionated, standardized frameworks keep code quality consistent across developers, and both have official MCP/tooling that AI agents can use well |
+| Monorepo | Nx 24 + pnpm | First-class Angular/NestJS generators, caching, module boundaries. pnpm is mature, stable on Windows, strict about dependencies and disk-efficient |
+| UI | Spartan UI (Helm components in `libs/ui/*`) + Tailwind CSS v4 | Accessible ready-made primitives so basic controls aren't hand-styled; inline Tailwind utilities, no component `.css` files |
+| State | `@ngrx/signals` `signalStore` for live quotes; `@tanstack/angular-query` for REST | The store is plain TypeScript methods only (no `rxMethod`, no classic NgRx boilerplate) for high-frequency WebSocket ticks. Query handles REST caching and optimistic watchlist mutations |
+| Packages | No deprecated packages | `@tanstack/angular-query` (not `-experimental`), `@lucide/angular` (not `lucide-angular`), `@spartan-ng/cli` + `@spartan-ng/brain`, `lightweight-charts@5` |
+| Backend | NestJS 12 + Fastify, `class-validator`/`class-transformer` DTOs, `@fastify/websocket` | Validated REST, plus a raw `/ws` broadcaster registered outside the `/api` prefix in `apps/api/src/main.ts` |
+| Persistence | `WatchlistRepository` interface (DI token `WATCHLIST_REPOSITORY`) backed by atomic JSON file writes to `data/watchlist.json` (git-ignored) | Works with zero setup; moving to Postgres/Redis means providing another implementation |
+| Contracts | `@sarwa/shared` (`libs/shared`) | One source of truth for DTOs, WS message unions and runtime type guards (`isWsClientMessage`, `isWsServerMessage`) used by both apps |
+
+## Project layout
+
+```
+apps/
+  api/src/app/
+    market/       stocks controller + DTOs, market engine, history generator, seed data
+    stream/       /ws broadcaster (MarketStreamService)
+    watchlist/    controller, repository interface, JSON file repository
+    health.controller.ts
+  web/src/app/
+    core/         API client, TanStack queries, WebSocket service, theme
+    state/        market.store.ts (@ngrx/signals)
+    features/
+      stock-list/    page, row, sparkline
+      stock-detail/  page, chart
+libs/
+  shared/         @sarwa/shared: types, constants, formatters, WS guards
+  ui/             Spartan Helm primitives (badge, button, card, input, separator,
+                  skeleton, table, tabs, tooltip, utils)
+.agents/          rules/ and skills/ for AI agents
+docs/             ai-workflow.md
+AGENTS.md  PLAN.md  .mcp.json  .vscode/mcp.json
 ```
 
-These targets are either [inferred automatically](https://nx.dev/docs/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
+## API reference
 
-[More about running tasks in the docs &raquo;](https://nx.dev/docs/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+Base URL `http://localhost:3000/api`. Symbols are case-insensitive (upper-cased server-side); unknown symbols return `404`.
 
-## Versioning and releasing
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/health` | Liveness check |
+| GET | `/stocks?q=` | All stocks, optional text filter → `{ stocks, timestamp }` |
+| GET | `/stocks/:symbol` | Detail with stats → `StockDetail` |
+| GET | `/stocks/:symbol/history?period=` | Candles; `period` is one of `1D 1W 1M 3M 1Y ALL` (default `1D`) |
+| GET | `/watchlist` | → `{ symbols, updatedAt }` |
+| PUT | `/watchlist/:symbol` | Add a symbol |
+| DELETE | `/watchlist/:symbol` | Remove a symbol |
 
-To version and release the library use
+### WebSocket `/ws`
 
-```
-npx nx release
-```
+Types live in `libs/shared/src/lib/ws.types.ts`.
 
-Pass `--dry-run` to see what would happen without actually releasing the library.
+| Direction | Message | Shape |
+| --- | --- | --- |
+| client → server | `subscribe` | `{ type, all?: boolean, symbols?: string[] }` |
+| client → server | `unsubscribe` | `{ type, all?: boolean, symbols?: string[] }` |
+| client → server | `ping` | `{ type, ts?: number }` |
+| server → client | `snapshot` | `{ type, quotes: LiveQuote[], ts }` – sent in response to `subscribe` |
+| server → client | `quote_tick` | `{ type, quote: LiveQuote }` |
+| server → client | `pong` | `{ type, ts }` |
+| server → client | `error` | `{ type, message }` |
 
-[Learn more about Nx release &raquo;](https://nx.dev/docs/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+## AI workflow
 
-## Keep TypeScript project references up to date
+This repo was built with an orchestrator agent dispatching worker agents into isolated Git worktrees, guided by committed rules, a skill, and MCP servers. See:
 
-Nx automatically updates TypeScript [project references](https://www.typescriptlang.org/docs/handbook/project-references.html) in `tsconfig.json` files to ensure they remain accurate based on your project dependencies (`import` or `require` statements). This sync is automatically done when running tasks such as `build` or `typecheck`, which require updated references to function correctly.
-
-To manually trigger the process to sync the project graph dependencies information to the TypeScript project references, run the following command:
-
-```sh
-npx nx sync
-```
-
-You can enforce that the TypeScript project references are always in the correct state when running in CI by adding a step to your CI job configuration that runs the following command:
-
-```sh
-npx nx sync:check
-```
-
-[Learn more about nx sync](https://nx.dev/reference/nx-commands#sync)
-
-## Nx Cloud
-
-Nx Cloud ensures a [fast and scalable CI](https://nx.dev/nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
-
-- [Remote caching](https://nx.dev/docs/features/ci-features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/docs/features/ci-features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/docs/features/ci-features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/docs/features/ci-features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-### Set up CI (non-Github Actions CI)
-
-**Note:** This is only required if your CI provider is not GitHub Actions.
-
-Use the following command to configure a CI workflow for your workspace:
-
-```sh
-npx nx g ci-workflow
-```
-
-[Learn more about Nx on CI](https://nx.dev/docs/features/ci-features?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Install Nx Console
-
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
-
-[Install Nx Console &raquo;](https://nx.dev/docs/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## 🔗 Learn More
-
-- [Nx Documentation](https://nx.dev/docs)
-- [Crafting Your Workspace Tutorial](https://nx.dev/docs/getting-started/tutorials/crafting-your-workspace)
-- [Module Boundaries](https://nx.dev/docs/features/enforce-module-boundaries)
-- [Releasing Packages](https://nx.dev/docs/features/manage-releases)
-- [Nx Plugins](https://nx.dev/docs/concepts/nx-plugins)
-- [Nx Cloud](https://nx.dev/nx-cloud)
-
-## 💬 Community
-
-Join the Nx community:
-
-- [Discord](https://go.nx.dev/community)
-- [X (Twitter)](https://twitter.com/nxdevtools)
-- [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [YouTube](https://www.youtube.com/@nxdevtools)
-- [Blog](https://nx.dev/blog)
+- [`docs/ai-workflow.md`](docs/ai-workflow.md) – how it worked and what the verification gates caught
+- [`AGENTS.md`](AGENTS.md) – architecture rationale and strict rules for agents
+- [`PLAN.md`](PLAN.md) – phase DAG, gates and execution status
+- [`.mcp.json`](.mcp.json) – Nx, Angular CLI and Spartan UI MCP servers
+- [`.agents/`](.agents) – topic rules and the `add-trading-feature` skill
