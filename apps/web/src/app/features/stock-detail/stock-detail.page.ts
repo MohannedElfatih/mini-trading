@@ -103,8 +103,7 @@ interface Scrub {
             <svg
               lucideStar
               class="size-4"
-              [class.fill-amber-400]="isStarred()"
-              [class.text-amber-400]="isStarred()"
+              [class]="isStarred() ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground'"
             ></svg>
             {{ isStarred() ? 'Watching' : 'Add to Watchlist' }}
           </button>
