@@ -1,6 +1,6 @@
 # Angular signals & state rules
 
-- Standalone, zoneless, `ChangeDetectionStrategy.OnPush` on every component. No NgModules, no `zone.js`.
+- Standalone, zoneless (no NgModules, no `zone.js`). Angular 22 enables `OnPush` by default (omit redundant `changeDetection: ChangeDetectionStrategy.OnPush`) and uses `FetchBackend` by default in `provideHttpClient()` (do not use deprecated `withFetch()`).
 - Use `input()`, `input.required()`, `output()`, `model()`, `computed()`, `effect()` (sparingly), `viewChild()`. No `@Input()` / `@Output()` decorators.
 - Templates use `@if`, `@for` (always with `track`), `@switch`. No `*ngIf` / `*ngFor`.
 - Inject with `inject()`, not constructors.

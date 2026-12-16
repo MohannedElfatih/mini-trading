@@ -64,14 +64,14 @@ export class MarketSocketService {
 
   subscribeAll(): () => void {
     this.allCount++;
-    if (this.allCount === 1) this.send({ type: 'subscribe', all: true });
+    if (this.allCount === 1) this.send({ event: 'subscribe', data: { all: true } });
     this.connect();
     let released = false;
     return () => {
       if (released) return;
       released = true;
       this.allCount--;
-      if (this.allCount === 0) this.send({ type: 'unsubscribe', all: true });
+      if (this.allCount === 0) this.send({ event: 'unsubscribe', data: { all: true } });
     };
   }
 
@@ -83,7 +83,7 @@ export class MarketSocketService {
       this.symbolCounts.set(s, n + 1);
       if (n === 0) added.push(s);
     }
-    if (added.length) this.send({ type: 'subscribe', symbols: added });
+    if (added.length) this.send({ event: 'subscribe', data: { symbols: added } });
     this.connect();
     let released = false;
     return () => {
@@ -99,7 +99,7 @@ export class MarketSocketService {
           this.symbolCounts.set(s, n);
         }
       }
-      if (removed.length) this.send({ type: 'unsubscribe', symbols: removed });
+      if (removed.length) this.send({ event: 'unsubscribe', data: { symbols: removed } });
     };
   }
 
@@ -108,9 +108,9 @@ export class MarketSocketService {
   }
 
   private replaySubscriptions(): void {
-    if (this.allCount > 0) this.send({ type: 'subscribe', all: true });
+    if (this.allCount > 0) this.send({ event: 'subscribe', data: { all: true } });
     const symbols = [...this.symbolCounts.keys()];
-    if (symbols.length) this.send({ type: 'subscribe', symbols });
+    if (symbols.length) this.send({ event: 'subscribe', data: { symbols } });
   }
 
   private handleMessage(data: unknown): void {
@@ -122,24 +122,27 @@ export class MarketSocketService {
       return;
     }
     if (!isWsServerMessage(parsed)) return;
-    switch (parsed.type) {
+    switch (parsed.event) {
       case 'snapshot':
-        this.store.applySnapshot(parsed.quotes);
+        this.store.applySnapshot(parsed.data.quotes);
         break;
       case 'quote_tick':
-        this.store.applyTick(parsed.quote);
+        this.store.applyTick(parsed.data);
         break;
       case 'pong':
         break;
       case 'error':
-        console.warn('[market-socket] server error:', parsed.message);
+        console.warn('[market-socket] server error:', parsed.data.message);
         break;
     }
   }
 
   private startPing(): void {
     this.stopPing();
-    this.pingTimer = setInterval(() => this.send({ type: 'ping', ts: Date.now() }), PING_INTERVAL_MS);
+    this.pingTimer = setInterval(
+      () => this.send({ event: 'ping', data: { ts: Date.now() } }),
+      PING_INTERVAL_MS,
+    );
   }
 
   private stopPing(): void {

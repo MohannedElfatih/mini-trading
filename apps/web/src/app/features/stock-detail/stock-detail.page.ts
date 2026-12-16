@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideArrowLeft, LucideStar, LucideTriangleAlert } from '@lucide/angular';
 import {
@@ -45,7 +45,6 @@ interface Scrub {
     HlmSkeletonImports,
     StockChartComponent,
   ],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-6">
       <div>

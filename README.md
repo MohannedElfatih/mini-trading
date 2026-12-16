@@ -97,13 +97,13 @@ Types live in `libs/shared/src/lib/ws.types.ts`.
 
 | Direction | Message | Shape |
 | --- | --- | --- |
-| client → server | `subscribe` | `{ type, all?: boolean, symbols?: string[] }` |
-| client → server | `unsubscribe` | `{ type, all?: boolean, symbols?: string[] }` |
-| client → server | `ping` | `{ type, ts?: number }` |
-| server → client | `snapshot` | `{ type, quotes: LiveQuote[], ts }` – sent in response to `subscribe` |
-| server → client | `quote_tick` | `{ type, quote: LiveQuote }` |
-| server → client | `pong` | `{ type, ts }` |
-| server → client | `error` | `{ type, message }` |
+| client → server | `subscribe` | `{ event: 'subscribe', data: { all?: boolean, symbols?: string[] } }` |
+| client → server | `unsubscribe` | `{ event: 'unsubscribe', data: { all?: boolean, symbols?: string[] } }` |
+| client → server | `ping` | `{ event: 'ping', data?: { ts?: number } }` |
+| server → client | `snapshot` | `{ event: 'snapshot', data: { quotes: LiveQuote[], ts } }` – returned by `@SubscribeMessage('subscribe')` |
+| server → client | `quote_tick` | `{ event: 'quote_tick', data: LiveQuote }` |
+| server → client | `pong` | `{ event: 'pong', data: { ts } }` |
+| server → client | `error` | `{ event: 'error', data: { message } }` |
 
 ## AI workflow
 

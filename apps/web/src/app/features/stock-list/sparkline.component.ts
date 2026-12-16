@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
 const WIDTH = 88;
 const HEIGHT = 28;
@@ -8,7 +8,6 @@ let nextId = 0;
 
 @Component({
   selector: 'app-sparkline',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'inline-block align-middle', '[class.text-gain]': 'positive()', '[class.text-loss]': '!positive()' },
   template: `
     <svg [attr.width]="width" [attr.height]="height" [attr.viewBox]="'0 0 ' + width + ' ' + height" aria-hidden="true" class="overflow-visible">

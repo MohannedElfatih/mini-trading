@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
+import { Component, computed, inject, OnInit } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { LucideMoon, LucideSun, LucideTrendingUp } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -10,7 +10,6 @@ import { MarketStore } from './state/market.store';
   imports: [RouterOutlet, RouterLink, LucideMoon, LucideSun, LucideTrendingUp, ...HlmButtonImports],
   selector: 'app-root',
   templateUrl: './app.html',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App implements OnInit {
   private readonly socket = inject(MarketSocketService);

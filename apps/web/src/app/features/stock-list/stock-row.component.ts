@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { LucideStar } from '@lucide/angular';
 import {
   formatCompactCurrency,
@@ -17,7 +17,6 @@ import { SparklineComponent } from './sparkline.component';
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'tr[sarwaStockRow]',
   imports: [LucideStar, SparklineComponent, ...HlmButtonImports, ...HlmTableImports],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'cursor-pointer border-b transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none',
     tabindex: '0',

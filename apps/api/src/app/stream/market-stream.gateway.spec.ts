@@ -1,11 +1,10 @@
-import { EventEmitter } from 'node:events';
 import { describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import type { LiveQuote } from '@sarwa/shared';
 import type { MarketEngineService } from '../market/market-engine.service';
 import { MarketStreamGateway } from './market-stream.gateway';
 
-class FakeSocket extends EventEmitter {
+class FakeSocket {
   readyState: number = WebSocket.OPEN;
   sent: string[] = [];
   close = vi.fn();
@@ -42,14 +41,13 @@ function createGateway() {
   gateway.onModuleInit();
   return {
     gateway,
-    market,
     unsub,
     emitTick: (q: LiveQuote) => tickListener?.(q),
   };
 }
 
 describe('MarketStreamGateway', () => {
-  it('sends snapshot on subscribe and broadcasts matching ticks only', () => {
+  it('returns snapshot on subscribe and broadcasts matching ticks only', () => {
     const { gateway, emitTick } = createGateway();
     const sockA = new FakeSocket();
     const sockB = new FakeSocket();
@@ -57,37 +55,38 @@ describe('MarketStreamGateway', () => {
     gateway.handleConnection(sockA as unknown as WebSocket);
     gateway.handleConnection(sockB as unknown as WebSocket);
 
-    sockA.emit('message', Buffer.from(JSON.stringify({ type: 'subscribe', symbols: ['aapl'] })));
-    sockB.emit('message', Buffer.from(JSON.stringify({ type: 'subscribe', symbols: ['MSFT'] })));
+    const resA = gateway.handleSubscribe(sockA as unknown as WebSocket, { symbols: ['aapl'] });
+    const resB = gateway.handleSubscribe(sockB as unknown as WebSocket, { symbols: ['MSFT'] });
 
-    expect(JSON.parse(sockA.sent[0])).toMatchObject({ type: 'snapshot', quotes: [sampleQuote] });
-    expect(JSON.parse(sockB.sent[0])).toMatchObject({ type: 'snapshot', quotes: [] });
+    expect(resA).toMatchObject({ event: 'snapshot', data: { quotes: [sampleQuote] } });
+    expect(resB).toMatchObject({ event: 'snapshot', data: { quotes: [] } });
 
     emitTick(sampleQuote);
-    expect(sockA.sent).toHaveLength(2);
-    expect(JSON.parse(sockA.sent[1])).toEqual({ type: 'quote_tick', quote: sampleQuote });
-    expect(sockB.sent).toHaveLength(1);
+    expect(sockA.sent).toHaveLength(1);
+    expect(JSON.parse(sockA.sent[0])).toEqual({ event: 'quote_tick', data: sampleQuote });
+    expect(sockB.sent).toHaveLength(0);
   });
 
-  it('handles ping, invalid JSON, invalid payloads, and disconnect cleanup', () => {
+  it('handles ping, invalid payloads, unsubscribe, and disconnect cleanup', () => {
     const { gateway, emitTick, unsub } = createGateway();
     const sock = new FakeSocket();
     gateway.handleConnection(sock as unknown as WebSocket);
 
-    sock.emit('message', Buffer.from(JSON.stringify({ type: 'ping' })));
-    expect(JSON.parse(sock.sent[0])).toMatchObject({ type: 'pong' });
+    expect(gateway.handlePing()).toMatchObject({ event: 'pong', data: { ts: expect.any(Number) } });
+    expect(gateway.handleSubscribe(sock as unknown as WebSocket, { all: 'yes' })).toEqual({
+      event: 'error',
+      data: { message: 'Invalid subscribe payload' },
+    });
 
-    sock.emit('message', Buffer.from('{bad-json'));
-    expect(JSON.parse(sock.sent[1])).toEqual({ type: 'error', message: 'Invalid JSON' });
-
-    sock.emit('message', Buffer.from(JSON.stringify({ type: 'unknown' })));
-    expect(JSON.parse(sock.sent[2])).toEqual({ type: 'error', message: 'Invalid message' });
-
-    sock.emit('message', Buffer.from(JSON.stringify({ type: 'subscribe', all: true })));
-    gateway.handleDisconnect(sock as unknown as WebSocket);
-    const countBefore = sock.sent.length;
+    gateway.handleSubscribe(sock as unknown as WebSocket, { all: true });
+    gateway.handleUnsubscribe(sock as unknown as WebSocket, { all: true });
     emitTick(sampleQuote);
-    expect(sock.sent).toHaveLength(countBefore);
+    expect(sock.sent).toHaveLength(0);
+
+    gateway.handleSubscribe(sock as unknown as WebSocket, { all: true });
+    gateway.handleDisconnect(sock as unknown as WebSocket);
+    emitTick(sampleQuote);
+    expect(sock.sent).toHaveLength(0);
 
     gateway.onModuleDestroy();
     expect(unsub).toHaveBeenCalledTimes(1);

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   LucideArrowDown,
@@ -49,7 +49,6 @@ interface Column {
     ...HlmTableImports,
     ...HlmTabsImports,
   ],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="flex flex-col gap-6">
       <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">

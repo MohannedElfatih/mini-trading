@@ -1,6 +1,5 @@
 import {
   afterNextRender,
-  ChangeDetectionStrategy,
   Component,
   DestroyRef,
   effect,
@@ -33,7 +32,6 @@ const LOSS = '#ef4444';
 @Component({
   selector: 'app-stock-chart',
   template: `<div #chartContainer class="h-72 w-full sm:h-96" data-testid="stock-chart"></div>`,
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full' },
 })
 export class StockChartComponent {

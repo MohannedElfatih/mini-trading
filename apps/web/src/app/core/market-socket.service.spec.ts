@@ -89,7 +89,7 @@ describe('MarketSocketService', () => {
     a();
     expect(last().sent).toEqual([]);
     b();
-    expect(last().sent).toEqual([{ type: 'unsubscribe', all: true }]);
+    expect(last().sent).toEqual([{ event: 'unsubscribe', data: { all: true } }]);
   });
 
   it('ref-counts subscribeSymbols and uppercases', () => {
@@ -98,26 +98,26 @@ describe('MarketSocketService', () => {
     const a = service.subscribeSymbols(['aapl', 'msft']);
     const b = service.subscribeSymbols(['AAPL']);
     expect(last().sent).toEqual([
-      { type: 'subscribe', symbols: ['AAPL', 'MSFT'] },
+      { event: 'subscribe', data: { symbols: ['AAPL', 'MSFT'] } },
     ]);
     last().sent = [];
     a();
-    expect(last().sent).toEqual([{ type: 'unsubscribe', symbols: ['MSFT'] }]);
+    expect(last().sent).toEqual([{ event: 'unsubscribe', data: { symbols: ['MSFT'] } }]);
     last().sent = [];
     b();
-    expect(last().sent).toEqual([{ type: 'unsubscribe', symbols: ['AAPL'] }]);
+    expect(last().sent).toEqual([{ event: 'unsubscribe', data: { symbols: ['AAPL'] } }]);
   });
 
   it('applies snapshot and quote_tick messages to the store and ignores junk', () => {
     service.connect();
     last().open();
-    last().receive({ type: 'snapshot', quotes: [quote('AAPL', 10)], ts: 1 });
+    last().receive({ event: 'snapshot', data: { quotes: [quote('AAPL', 10)], ts: 1 } });
     expect(store.quotes()['AAPL'].price).toBe(10);
-    last().receive({ type: 'quote_tick', quote: quote('AAPL', 12) });
+    last().receive({ event: 'quote_tick', data: quote('AAPL', 12) });
     expect(store.quotes()['AAPL'].price).toBe(12);
     expect(store.tickDirection()['AAPL']).toBe('up');
     last().dispatchEvent(new MessageEvent('message', { data: 'not json' }));
-    last().receive({ type: 'bogus' });
+    last().receive({ event: 'bogus' });
     expect(store.quoteCount()).toBe(1);
   });
 
@@ -126,7 +126,7 @@ describe('MarketSocketService', () => {
     last().open();
     vi.advanceTimersByTime(25_000);
     expect(last().sent).toContainEqual(
-      expect.objectContaining({ type: 'ping' }),
+      expect.objectContaining({ event: 'ping' }),
     );
   });
 
@@ -152,8 +152,8 @@ describe('MarketSocketService', () => {
     third.open();
     expect(store.connectionStatus()).toBe('live');
     expect(third.sent).toEqual([
-      { type: 'subscribe', all: true },
-      { type: 'subscribe', symbols: ['AAPL'] },
+      { event: 'subscribe', data: { all: true } },
+      { event: 'subscribe', data: { symbols: ['AAPL'] } },
     ]);
   });
 

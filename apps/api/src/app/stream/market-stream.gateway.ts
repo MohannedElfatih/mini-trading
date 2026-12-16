@@ -1,16 +1,19 @@
 import { Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import {
+  ConnectedSocket,
+  MessageBody,
   OnGatewayConnection,
   OnGatewayDisconnect,
+  SubscribeMessage,
   WebSocketGateway,
 } from '@nestjs/websockets';
 import {
-  isWsClientMessage,
+  isSubscribePayload,
   WS_PATH,
   type LiveQuote,
   type WsServerMessage,
 } from '@sarwa/shared';
-import { WebSocket, type RawData } from 'ws';
+import { WebSocket } from 'ws';
 import { MarketEngineService } from '../market/market-engine.service';
 
 interface ClientState {
@@ -46,11 +49,6 @@ export class MarketStreamGateway
   handleConnection(client: WebSocket): void {
     this.clients.set(client, { all: false, symbols: new Set() });
     this.logger.log(`Client connected (${this.clients.size} total)`);
-
-    client.on('message', (data: RawData) =>
-      this.handleMessage(client, data.toString()),
-    );
-    client.on('error', () => this.handleDisconnect(client));
   }
 
   handleDisconnect(client: WebSocket): void {
@@ -59,46 +57,49 @@ export class MarketStreamGateway
     }
   }
 
-  private handleMessage(socket: WebSocket, raw: string): void {
-    const state = this.clients.get(socket);
-    if (!state) return;
+  @SubscribeMessage('subscribe')
+  handleSubscribe(
+    @ConnectedSocket() client: WebSocket,
+    @MessageBody() payload: unknown,
+  ): WsServerMessage {
+    const state = this.clients.get(client);
+    if (!state || !isSubscribePayload(payload)) {
+      return { event: 'error', data: { message: 'Invalid subscribe payload' } };
+    }
+    if (payload.all) state.all = true;
+    for (const s of payload.symbols ?? []) {
+      state.symbols.add(s.trim().toUpperCase());
+    }
+    const quotes = state.all
+      ? this.market.getLiveQuotes()
+      : this.market.getLiveQuotes([...state.symbols]);
+    return { event: 'snapshot', data: { quotes, ts: Date.now() } };
+  }
 
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
-      return this.send(socket, { type: 'error', message: 'Invalid JSON' });
+  @SubscribeMessage('unsubscribe')
+  handleUnsubscribe(
+    @ConnectedSocket() client: WebSocket,
+    @MessageBody() payload: unknown,
+  ): WsServerMessage | void {
+    const state = this.clients.get(client);
+    if (!state || !isSubscribePayload(payload)) {
+      return { event: 'error', data: { message: 'Invalid unsubscribe payload' } };
     }
-    if (!isWsClientMessage(parsed)) {
-      return this.send(socket, { type: 'error', message: 'Invalid message' });
+    if (payload.all) state.all = false;
+    for (const s of payload.symbols ?? []) {
+      state.symbols.delete(s.trim().toUpperCase());
     }
+  }
 
-    switch (parsed.type) {
-      case 'subscribe': {
-        if (parsed.all) state.all = true;
-        for (const s of parsed.symbols ?? []) {
-          state.symbols.add(s.trim().toUpperCase());
-        }
-        const quotes = state.all
-          ? this.market.getLiveQuotes()
-          : this.market.getLiveQuotes([...state.symbols]);
-        return this.send(socket, { type: 'snapshot', quotes, ts: Date.now() });
-      }
-      case 'unsubscribe':
-        if (parsed.all) state.all = false;
-        for (const s of parsed.symbols ?? []) {
-          state.symbols.delete(s.trim().toUpperCase());
-        }
-        return;
-      case 'ping':
-        return this.send(socket, { type: 'pong', ts: Date.now() });
-    }
+  @SubscribeMessage('ping')
+  handlePing(): WsServerMessage {
+    return { event: 'pong', data: { ts: Date.now() } };
   }
 
   private broadcast(quote: LiveQuote): void {
     const payload = JSON.stringify({
-      type: 'quote_tick',
-      quote,
+      event: 'quote_tick',
+      data: quote,
     } satisfies WsServerMessage);
     for (const [socket, state] of this.clients) {
       if (
@@ -107,12 +108,6 @@ export class MarketStreamGateway
       ) {
         socket.send(payload);
       }
-    }
-  }
-
-  private send(socket: WebSocket, message: WsServerMessage): void {
-    if (socket.readyState === WebSocket.OPEN) {
-      socket.send(JSON.stringify(message));
     }
   }
 }

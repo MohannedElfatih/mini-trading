@@ -1,75 +1,82 @@
 import { describe, expect, it } from 'vitest';
 import { isTimeframe, TIMEFRAMES } from './constants';
 import type { LiveQuote } from './market.types';
-import { isWsClientMessage, isWsServerMessage } from './ws.types';
+import { isSubscribePayload, isWsClientMessage, isWsServerMessage } from './ws.types';
 
-const quote: LiveQuote = {
+const validQuote: LiveQuote = {
   symbol: 'AAPL',
-  price: 1,
-  change: 0,
-  changePercent: 0,
-  high: 1,
-  low: 1,
-  volume: 1,
-  timestamp: 1,
+  price: 229.5,
+  change: 1.2,
+  changePercent: 0.52,
+  high: 231,
+  low: 227,
+  volume: 1_000_000,
+  timestamp: 1_700_000_000_000,
 };
 
 describe('isTimeframe', () => {
-  it('accepts every known timeframe', () => {
-    for (const t of TIMEFRAMES) expect(isTimeframe(t)).toBe(true);
+  it('accepts every configured timeframe', () => {
+    for (const tf of TIMEFRAMES) {
+      expect(isTimeframe(tf)).toBe(true);
+    }
   });
+
   it('rejects unknown values', () => {
-    for (const v of ['1d', '5Y', '', 'ALL '])
-      expect(isTimeframe(v)).toBe(false);
+    expect(isTimeframe('1d')).toBe(false);
+    expect(isTimeframe('5Y')).toBe(false);
+    expect(isTimeframe('')).toBe(false);
+  });
+});
+
+describe('isSubscribePayload', () => {
+  it('accepts valid subscribe payloads', () => {
+    expect(isSubscribePayload({ all: true })).toBe(true);
+    expect(isSubscribePayload({ symbols: ['AAPL', 'MSFT'] })).toBe(true);
+    expect(isSubscribePayload({})).toBe(true);
+  });
+
+  it('rejects malformed payloads', () => {
+    expect(isSubscribePayload(null)).toBe(false);
+    expect(isSubscribePayload({ all: 'yes' })).toBe(false);
+    expect(isSubscribePayload({ symbols: [123] })).toBe(false);
   });
 });
 
 describe('isWsClientMessage', () => {
-  it('accepts valid messages', () => {
-    expect(isWsClientMessage({ type: 'subscribe', all: true })).toBe(true);
-    expect(isWsClientMessage({ type: 'unsubscribe', symbols: ['AAPL'] })).toBe(
-      true,
-    );
-    expect(isWsClientMessage({ type: 'ping' })).toBe(true);
-    expect(isWsClientMessage({ type: 'ping', ts: 5 })).toBe(true);
+  it('accepts valid client messages', () => {
+    expect(isWsClientMessage({ event: 'subscribe', data: { all: true } })).toBe(true);
+    expect(isWsClientMessage({ event: 'subscribe', data: { symbols: ['AAPL'] } })).toBe(true);
+    expect(isWsClientMessage({ event: 'unsubscribe', data: { all: true } })).toBe(true);
+    expect(isWsClientMessage({ event: 'ping' })).toBe(true);
+    expect(isWsClientMessage({ event: 'ping', data: { ts: 123 } })).toBe(true);
   });
-  it('rejects invalid shapes', () => {
-    for (const v of [
-      null,
-      'subscribe',
-      [],
-      {},
-      { type: 'nope' },
-      { type: 'subscribe', all: 'yes' },
-      { type: 'subscribe', symbols: [1] },
-      { type: 'ping', ts: '1' },
-    ]) {
-      expect(isWsClientMessage(v)).toBe(false);
-    }
+
+  it('rejects invalid client messages', () => {
+    expect(isWsClientMessage(null)).toBe(false);
+    expect(isWsClientMessage([])).toBe(false);
+    expect(isWsClientMessage({ event: 'subscribe' })).toBe(false);
+    expect(isWsClientMessage({ event: 'subscribe', data: { all: 'yes' } })).toBe(false);
+    expect(isWsClientMessage({ event: 'subscribe', data: { symbols: [123] } })).toBe(false);
+    expect(isWsClientMessage({ event: 'ping', data: { ts: 'now' } })).toBe(false);
+    expect(isWsClientMessage({ event: 'other', data: {} })).toBe(false);
   });
 });
 
 describe('isWsServerMessage', () => {
-  it('accepts valid messages', () => {
-    expect(
-      isWsServerMessage({ type: 'snapshot', quotes: [quote], ts: 1 }),
-    ).toBe(true);
-    expect(isWsServerMessage({ type: 'quote_tick', quote })).toBe(true);
-    expect(isWsServerMessage({ type: 'pong', ts: 1 })).toBe(true);
-    expect(isWsServerMessage({ type: 'error', message: 'boom' })).toBe(true);
+  it('accepts valid server messages', () => {
+    expect(isWsServerMessage({ event: 'snapshot', data: { quotes: [validQuote], ts: 1 } })).toBe(true);
+    expect(isWsServerMessage({ event: 'quote_tick', data: validQuote })).toBe(true);
+    expect(isWsServerMessage({ event: 'pong', data: { ts: 1 } })).toBe(true);
+    expect(isWsServerMessage({ event: 'error', data: { message: 'bad' } })).toBe(true);
   });
-  it('rejects invalid shapes', () => {
-    for (const v of [
-      null,
-      42,
-      { type: 'snapshot', quotes: [{ symbol: 'A' }], ts: 1 },
-      { type: 'snapshot', quotes: [quote] },
-      { type: 'quote_tick', quote: { ...quote, price: '1' } },
-      { type: 'pong' },
-      { type: 'error', message: 1 },
-      { type: 'other' },
-    ]) {
-      expect(isWsServerMessage(v)).toBe(false);
-    }
+
+  it('rejects invalid server messages', () => {
+    expect(isWsServerMessage(undefined)).toBe(false);
+    expect(isWsServerMessage({ event: 'snapshot', data: { quotes: [{}], ts: 1 } })).toBe(false);
+    expect(isWsServerMessage({ event: 'snapshot', data: { quotes: [] } })).toBe(false);
+    expect(isWsServerMessage({ event: 'quote_tick', data: { ...validQuote, price: '1' } })).toBe(false);
+    expect(isWsServerMessage({ event: 'pong', data: {} })).toBe(false);
+    expect(isWsServerMessage({ event: 'error', data: { message: 42 } })).toBe(false);
+    expect(isWsServerMessage({ event: 'unknown', data: {} })).toBe(false);
   });
 });
