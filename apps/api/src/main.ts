@@ -8,6 +8,7 @@ import {
   NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { AppModule } from './app/app.module';
+import { MarketStreamService } from './app/stream/market-stream.service';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -18,8 +19,9 @@ async function bootstrap() {
   app.setGlobalPrefix(globalPrefix);
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   await app.register(fastifyCors, { origin: true });
-  // WebSocket route `/ws` is registered in Phase 3A on top of this plugin.
   await app.register(fastifyWebsocket);
+  // `/ws` lives outside the `/api` global prefix, so register it on the raw Fastify instance.
+  app.get(MarketStreamService).registerRoutes(app.getHttpAdapter().getInstance() as never);
 
   const port = Number(process.env.PORT) || 3000;
   await app.listen(port, '0.0.0.0');
