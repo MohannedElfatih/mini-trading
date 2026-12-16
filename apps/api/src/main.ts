@@ -1,14 +1,13 @@
 import 'reflect-metadata';
 import fastifyCors from '@fastify/cors';
-import fastifyWebsocket from '@fastify/websocket';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import {
   FastifyAdapter,
   NestFastifyApplication,
 } from '@nestjs/platform-fastify';
+import { WsAdapter } from '@nestjs/platform-ws';
 import { AppModule } from './app/app.module';
-import { MarketStreamService } from './app/stream/market-stream.service';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -19,9 +18,7 @@ async function bootstrap() {
   app.setGlobalPrefix(globalPrefix);
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   await app.register(fastifyCors, { origin: true });
-  await app.register(fastifyWebsocket);
-  // `/ws` lives outside the `/api` global prefix, so register it on the raw Fastify instance.
-  app.get(MarketStreamService).registerRoutes(app.getHttpAdapter().getInstance() as never);
+  app.useWebSocketAdapter(new WsAdapter(app));
 
   const port = Number(process.env.PORT) || 3000;
   await app.listen(port, '0.0.0.0');

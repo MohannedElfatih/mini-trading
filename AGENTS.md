@@ -14,7 +14,7 @@ Guidance for every AI agent and developer working in this repo. Detailed, topic-
 2. **`@ngrx/signals` with plain TypeScript methods ONLY.** NO `rxMethod`. NO classic NgRx store/actions/effects/reducers.
 3. **State split.** `@ngrx/signals` stores = live WebSocket quotes and UI state. `@tanstack/angular-query` = REST caching and optimistic mutations (watchlist).
 4. **Angular 22:** standalone components, zoneless (no `zone.js`), `ChangeDetectionStrategy.OnPush`, signal `input()` / `output()` / `computed()`, `@if` / `@for` control flow, **no component `.css` files** (only global `apps/web/src/styles.css`).
-5. **NestJS 12 + Fastify:** DTOs with `class-validator` + `class-transformer`, global `ValidationPipe({ whitelist: true, transform: true })`, `@fastify/websocket` for `/ws`, global prefix `/api`.
+5. **NestJS 12 + Fastify:** DTOs with `class-validator` + `class-transformer`, global `ValidationPipe({ whitelist: true, transform: true })`, `@nestjs/platform-ws` (`WsAdapter` + `@WebSocketGateway`) for `/ws`, `@nestjs/terminus` for `/api/health`, global prefix `/api`.
 6. **Financial UI precision:** `tabular-nums` on every price/delta/volume, subtle green/red tick flash, crisp loading / empty / error states.
 7. Shared contracts (DTOs, WS message types) live only in `@sarwa/shared`; never duplicate them in apps.
 8. Use Nx generators / `pnpm exec nx ...`; never guess CLI flags — check `--help` or the Nx MCP.

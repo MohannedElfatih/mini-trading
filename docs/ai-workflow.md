@@ -23,7 +23,7 @@ Gates are defined in `PLAN.md`. Issues found along the way:
 
 1. **Gate 1 (workspace).** Nx failed on Windows because of a long socket path (fixed with `NX_SOCKET_DIR`); removed Spartan's `@ng-icons` paginated-list extra; renamed the default `@org/api` scope to `@sarwa/api`.
 2. **Gate 2 (contracts).** Locked `@sarwa/shared` types and runtime WS type guards before fanning out to parallel workers, so API and web agreed on message shapes.
-3. **Gate 3 (API + web core).** `provideTanStackQuery` needed a different factory signature in `@tanstack/angular-query@5.108`; the raw `/ws` route had to be registered on the Fastify instance because it sits outside the `/api` global prefix. API and web core merged in parallel with no conflicts.
+3. **Gate 3 (API + web core).** `provideTanStackQuery` needed a different factory signature in `@tanstack/angular-query@5.108`; API and web core merged in parallel with no conflicts. In a post-review cleanup, `/ws` was refactored from raw `@fastify/websocket` route registration to an idiomatic NestJS `@WebSocketGateway({ path: '/ws' })` via `@nestjs/platform-ws` (`WsAdapter`), and `/api/health` was upgraded to `@nestjs/terminus`.
 4. **Gate 4 (views).** Checked live in the browser: WebSocket status `Live`, 18 ticking rows, watchlist persisting across reloads, candlestick chart rendering. This caught the detail page's watchlist star icon fill class, fixed in commit `82946f4`.
 5. **Gate 5 (tests, CI, docs).** Vitest unit tests, a Playwright E2E smoke test, a GitHub Actions workflow (`.github/workflows/ci.yml`), and these docs.
 

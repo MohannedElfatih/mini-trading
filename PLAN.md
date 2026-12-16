@@ -8,7 +8,7 @@ Nx 24 + pnpm monorepo: Angular 22 (zoneless, signals) web, NestJS 12 (Fastify) A
 | --- | --- | --- |
 | Monorepo | Nx 24 + pnpm | Generators, caching, boundaries; pnpm is mature/strict, stable on Windows |
 | Frontend | Angular 22 standalone, zoneless, OnPush, signals | Opinionated, consistent quality, Angular CLI MCP |
-| Backend | NestJS 12 on Fastify | Opinionated structure, DTO validation, `@fastify/websocket` for `/ws` |
+| Backend | NestJS 12 on Fastify | Opinionated structure, DTO validation, `@nestjs/platform-ws` (`WsAdapter`) for `/ws`, `@nestjs/terminus` for `/api/health` |
 | UI | Spartan Helm in `libs/ui` + Tailwind v4 | Accessible primitives, inline utilities, no component CSS |
 | Live state | `@ngrx/signals`, plain methods (no `rxMethod`) | Simple, signal-native |
 | REST state | `@tanstack/angular-query` | Caching + optimistic mutations |

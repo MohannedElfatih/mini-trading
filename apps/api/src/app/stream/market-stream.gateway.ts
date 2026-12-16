@@ -1,23 +1,32 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import type { WebSocket } from '@fastify/websocket';
-import { isWsClientMessage, WS_PATH, type LiveQuote, type WsServerMessage } from '@sarwa/shared';
+import { Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import {
+  OnGatewayConnection,
+  OnGatewayDisconnect,
+  WebSocketGateway,
+} from '@nestjs/websockets';
+import {
+  isWsClientMessage,
+  WS_PATH,
+  type LiveQuote,
+  type WsServerMessage,
+} from '@sarwa/shared';
+import { WebSocket, type RawData } from 'ws';
 import { MarketEngineService } from '../market/market-engine.service';
-
-/** Minimal view of the Fastify instance that has @fastify/websocket registered. */
-interface WebsocketRouter {
-  get(path: string, opts: { websocket: true }, handler: (socket: WebSocket) => void): unknown;
-}
 
 interface ClientState {
   all: boolean;
   symbols: Set<string>;
 }
 
-const OPEN = 1;
-
-@Injectable()
-export class MarketStreamService implements OnModuleInit, OnModuleDestroy {
-  private readonly logger = new Logger(MarketStreamService.name);
+@WebSocketGateway({ path: WS_PATH })
+export class MarketStreamGateway
+  implements
+    OnGatewayConnection<WebSocket>,
+    OnGatewayDisconnect<WebSocket>,
+    OnModuleInit,
+    OnModuleDestroy
+{
+  private readonly logger = new Logger(MarketStreamGateway.name);
   private readonly clients = new Map<WebSocket, ClientState>();
   private unsubscribe: (() => void) | null = null;
 
@@ -34,22 +43,20 @@ export class MarketStreamService implements OnModuleInit, OnModuleDestroy {
     this.clients.clear();
   }
 
-  registerRoutes(fastify: WebsocketRouter): void {
-    fastify.get(WS_PATH, { websocket: true }, (socket) => this.handleConnection(socket));
-  }
-
-  private handleConnection(socket: WebSocket): void {
-    this.clients.set(socket, { all: false, symbols: new Set() });
+  handleConnection(client: WebSocket): void {
+    this.clients.set(client, { all: false, symbols: new Set() });
     this.logger.log(`Client connected (${this.clients.size} total)`);
 
-    socket.on('message', (data) => this.handleMessage(socket, data.toString()));
-    const cleanup = () => {
-      if (this.clients.delete(socket)) {
-        this.logger.log(`Client disconnected (${this.clients.size} total)`);
-      }
-    };
-    socket.on('close', cleanup);
-    socket.on('error', cleanup);
+    client.on('message', (data: RawData) =>
+      this.handleMessage(client, data.toString()),
+    );
+    client.on('error', () => this.handleDisconnect(client));
+  }
+
+  handleDisconnect(client: WebSocket): void {
+    if (this.clients.delete(client)) {
+      this.logger.log(`Client disconnected (${this.clients.size} total)`);
+    }
   }
 
   private handleMessage(socket: WebSocket, raw: string): void {
@@ -69,7 +76,9 @@ export class MarketStreamService implements OnModuleInit, OnModuleDestroy {
     switch (parsed.type) {
       case 'subscribe': {
         if (parsed.all) state.all = true;
-        for (const s of parsed.symbols ?? []) state.symbols.add(s.trim().toUpperCase());
+        for (const s of parsed.symbols ?? []) {
+          state.symbols.add(s.trim().toUpperCase());
+        }
         const quotes = state.all
           ? this.market.getLiveQuotes()
           : this.market.getLiveQuotes([...state.symbols]);
@@ -77,7 +86,9 @@ export class MarketStreamService implements OnModuleInit, OnModuleDestroy {
       }
       case 'unsubscribe':
         if (parsed.all) state.all = false;
-        for (const s of parsed.symbols ?? []) state.symbols.delete(s.trim().toUpperCase());
+        for (const s of parsed.symbols ?? []) {
+          state.symbols.delete(s.trim().toUpperCase());
+        }
         return;
       case 'ping':
         return this.send(socket, { type: 'pong', ts: Date.now() });
@@ -85,15 +96,23 @@ export class MarketStreamService implements OnModuleInit, OnModuleDestroy {
   }
 
   private broadcast(quote: LiveQuote): void {
-    const payload = JSON.stringify({ type: 'quote_tick', quote } satisfies WsServerMessage);
+    const payload = JSON.stringify({
+      type: 'quote_tick',
+      quote,
+    } satisfies WsServerMessage);
     for (const [socket, state] of this.clients) {
-      if (socket.readyState === OPEN && (state.all || state.symbols.has(quote.symbol))) {
+      if (
+        socket.readyState === WebSocket.OPEN &&
+        (state.all || state.symbols.has(quote.symbol))
+      ) {
         socket.send(payload);
       }
     }
   }
 
   private send(socket: WebSocket, message: WsServerMessage): void {
-    if (socket.readyState === OPEN) socket.send(JSON.stringify(message));
+    if (socket.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify(message));
+    }
   }
 }

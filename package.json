@@ -36,6 +36,7 @@
     "@swc/helpers": "0.5.18",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.0.0",
+    "@types/ws": "^8.18.2",
     "@typescript-eslint/utils": "^8.58.0",
     "angular-eslint": "^22.5.0",
     "concurrently": "^10.1.0",
@@ -66,11 +67,13 @@
     "@angular/platform-browser": "~22.2.0",
     "@angular/router": "~22.2.0",
     "@fastify/cors": "^11.4.3",
-    "@fastify/websocket": "^11.3.8",
     "@lucide/angular": "^1.93.0",
     "@nestjs/common": "^12.0.0",
     "@nestjs/core": "^12.0.0",
     "@nestjs/platform-fastify": "^12.7.2",
+    "@nestjs/platform-ws": "^12.7.2",
+    "@nestjs/terminus": "^12.2.1",
+    "@nestjs/websockets": "^12.7.2",
     "@ngrx/signals": "^22.0.1",
     "@spartan-ng/brain": "^1.11.3",
     "@tanstack/angular-query": "^5.108.7",
@@ -83,6 +86,7 @@
     "lightweight-charts": "^5.4.0",
     "reflect-metadata": "^0.2.0",
     "rxjs": "~7.8.0",
-    "tailwind-merge": "^3.7.3"
+    "tailwind-merge": "^3.7.3",
+    "ws": "^8.23.3"
   }
 }

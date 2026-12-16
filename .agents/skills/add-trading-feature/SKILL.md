@@ -19,7 +19,7 @@ Read first: `AGENTS.md` and the four files in `.agents/rules/`.
 
 ## 3. WebSocket message (`/ws`)
 1. Add the message type to the shared union.
-2. Handle it in the `@fastify/websocket` route/gateway: validate payload, track per-socket subscriptions, remove them on `close`.
+2. Handle it in `MarketStreamGateway` (`@WebSocketGateway({ path: WS_PATH })` via `@nestjs/platform-ws`): validate payload, track per-socket subscriptions, remove them in `handleDisconnect`.
 3. Never block the event loop in tick generation.
 
 ## 4. Angular feature (`apps/web`)

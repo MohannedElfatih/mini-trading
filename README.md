@@ -47,7 +47,7 @@ pnpm e2e     # Playwright E2E smoke test
 | UI | Spartan UI (Helm components in `libs/ui/*`) + Tailwind CSS v4 | Accessible ready-made primitives so basic controls aren't hand-styled; inline Tailwind utilities, no component `.css` files |
 | State | `@ngrx/signals` `signalStore` for live quotes; `@tanstack/angular-query` for REST | The store is plain TypeScript methods only (no `rxMethod`, no classic NgRx boilerplate) for high-frequency WebSocket ticks. Query handles REST caching and optimistic watchlist mutations |
 | Packages | No deprecated packages | `@tanstack/angular-query` (not `-experimental`), `@lucide/angular` (not `lucide-angular`), `@spartan-ng/cli` + `@spartan-ng/brain`, `lightweight-charts@5` |
-| Backend | NestJS 12 + Fastify, `class-validator`/`class-transformer` DTOs, `@fastify/websocket` | Validated REST, plus a raw `/ws` broadcaster registered outside the `/api` prefix in `apps/api/src/main.ts` |
+| Backend | NestJS 12 + Fastify, `class-validator`/`class-transformer` DTOs, `@nestjs/platform-ws`, `@nestjs/terminus` | Validated REST, standard `@WebSocketGateway({ path: '/ws' })` via `WsAdapter`, and standardized `/api/health` checks via Terminus |
 | Persistence | `WatchlistRepository` interface (DI token `WATCHLIST_REPOSITORY`) backed by atomic JSON file writes to `data/watchlist.json` (git-ignored) | Works with zero setup; moving to Postgres/Redis means providing another implementation |
 | Contracts | `@sarwa/shared` (`libs/shared`) | One source of truth for DTOs, WS message unions and runtime type guards (`isWsClientMessage`, `isWsServerMessage`) used by both apps |
 
@@ -57,9 +57,9 @@ pnpm e2e     # Playwright E2E smoke test
 apps/
   api/src/app/
     market/       stocks controller + DTOs, market engine, history generator, seed data
-    stream/       /ws broadcaster (MarketStreamService)
+    stream/       /ws gateway (MarketStreamGateway via @nestjs/platform-ws)
     watchlist/    controller, repository interface, JSON file repository
-    health.controller.ts
+    health/       @nestjs/terminus health module, controller & market indicator
   web/src/app/
     core/         API client, TanStack queries, WebSocket service, theme
     state/        market.store.ts (@ngrx/signals)

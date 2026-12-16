@@ -1,10 +1,9 @@
 import { Module } from '@nestjs/common';
 import { MarketModule } from '../market/market.module';
-import { MarketStreamService } from './market-stream.service';
+import { MarketStreamGateway } from './market-stream.gateway';
 
 @Module({
   imports: [MarketModule],
-  providers: [MarketStreamService],
-  exports: [MarketStreamService],
+  providers: [MarketStreamGateway],
 })
 export class StreamModule {}
