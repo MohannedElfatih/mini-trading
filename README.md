@@ -33,7 +33,7 @@ Other commands (all run through Nx):
 pnpm build   # nx run-many -t build
 pnpm lint    # nx run-many -t lint
 pnpm test    # nx run-many -t test
-pnpm e2e     # Playwright smoke test (added by Phase 5A)
+pnpm e2e     # Playwright E2E smoke test
 ```
 
 **Windows:** if Nx fails with a socket/daemon error caused by a long `%TEMP%` path, set a short directory first, e.g. `$env:NX_SOCKET_DIR = "C:\tmp\nx"` (PowerShell).
@@ -71,6 +71,8 @@ libs/
   ui/             Spartan Helm primitives (badge, button, card, input, separator,
                   skeleton, table, tabs, tooltip, utils)
 .agents/          rules/ and skills/ for AI agents
+.github/          workflows/ci.yml
+e2e/              Playwright end-to-end smoke test
 docs/             ai-workflow.md
 AGENTS.md  PLAN.md  .mcp.json  .vscode/mcp.json
 ```

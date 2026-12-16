@@ -17,7 +17,7 @@ Nx 24 + pnpm monorepo: Angular 22 (zoneless, signals) web, NestJS 12 (Fastify) A
 
 ## Phases
 
-### Phase 1 — Workspace, MCPs, Spartan UI (this phase)
+### Phase 1 — Workspace, MCPs, Spartan UI
 Nx workspace, apps (`web`, `api`), `libs/shared`, `libs/ui/*` Helm primitives, Tailwind v4 theme, `.mcp.json` + `.vscode/mcp.json`, `AGENTS.md`, `PLAN.md`, `.agents/`.
 
 ### Phase 2 — Shared contracts
@@ -72,7 +72,7 @@ Parallel: P3A ∥ P3B (both depend only on P2); P4A ∥ P4B (need P3A + P3B); P5
 | 3B | Done | `apps/web/src/app/core/`, `state/market.store.ts`, app shell and routes |
 | 4A | Done | `apps/web/src/app/features/stock-list/` |
 | 4B | Done | `apps/web/src/app/features/stock-detail/` |
-| 5A | Done | Unit tests, Playwright e2e smoke, `.github/workflows/ci.yml` (delivered on a parallel branch) |
+| 5A | Done | Vitest unit tests (`shared`, `api`, `web`), Playwright E2E smoke (`e2e/`), `.github/workflows/ci.yml` |
 | 5B | Done | `README.md`, `docs/ai-workflow.md`, this section |
 
 Gates 1–5 passed; the issues each one caught are listed in [`docs/ai-workflow.md`](docs/ai-workflow.md).
