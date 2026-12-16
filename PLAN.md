@@ -61,3 +61,18 @@ Parallel: P3A ∥ P3B (both depend only on P2); P4A ∥ P4B (need P3A + P3B); P5
 | 3 | P3A+P3B | API endpoints + `/ws` work via curl/ws client; web shell runs against proxy |
 | 4 | P4A+P4B | Both views functional with live data, all UI states, light/dark OK |
 | 5 | P5 | `pnpm lint`, `pnpm test`, `pnpm build` green; README complete |
+
+## Execution Status
+
+| Phase | Status | Deliverables |
+| --- | --- | --- |
+| 1 | Done | Nx workspace, `apps/web`, `apps/api`, `libs/shared`, `libs/ui/*`, `.mcp.json`, `.vscode/mcp.json`, `AGENTS.md`, `.agents/` |
+| 2 | Done | `libs/shared/src/lib/` (`market.types.ts`, `ws.types.ts`, `constants.ts`, `formatters.ts`) |
+| 3A | Done | `apps/api/src/app/` (market, stream, watchlist, health) |
+| 3B | Done | `apps/web/src/app/core/`, `state/market.store.ts`, app shell and routes |
+| 4A | Done | `apps/web/src/app/features/stock-list/` |
+| 4B | Done | `apps/web/src/app/features/stock-detail/` |
+| 5A | Done | Unit tests, Playwright e2e smoke, `.github/workflows/ci.yml` (delivered on a parallel branch) |
+| 5B | Done | `README.md`, `docs/ai-workflow.md`, this section |
+
+Gates 1–5 passed; the issues each one caught are listed in [`docs/ai-workflow.md`](docs/ai-workflow.md).
