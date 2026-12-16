@@ -1,4 +1,38 @@
-<main class="min-h-screen bg-background text-foreground">
-  <router-outlet />
-</main>
-
+<div class="min-h-screen bg-background text-foreground">
+  <header class="sticky top-0 z-40 h-14 border-b border-border/80 bg-background/90 backdrop-blur-md">
+    <div class="mx-auto flex h-full w-full max-w-6xl items-center justify-between px-4 sm:px-6">
+      <a routerLink="/" class="flex items-center gap-2.5">
+        <span class="flex size-8 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-500">
+          <svg lucideTrendingUp class="size-4"></svg>
+        </span>
+        <span class="text-base font-semibold tracking-tight">Sarwa</span>
+        <span class="hidden text-sm text-muted-foreground sm:inline">Markets</span>
+      </a>
+      <div class="flex items-center gap-2">
+        <span
+          class="inline-flex items-center gap-2 rounded-full border border-border bg-muted/40 px-3 py-1 text-xs font-medium"
+          role="status"
+          aria-live="polite"
+        >
+          <span class="relative flex size-2">
+            @if (status().pulse) {
+              <span class="absolute inline-flex size-full animate-ping rounded-full opacity-75" [class]="status().dot"></span>
+            }
+            <span class="relative inline-flex size-2 rounded-full" [class]="status().dot"></span>
+          </span>
+          {{ status().label }}
+        </span>
+        <button hlmBtn variant="ghost" size="icon" type="button" aria-label="Toggle theme" (click)="theme.toggle()">
+          @if (theme.isDark()) {
+            <svg lucideSun class="size-4"></svg>
+          } @else {
+            <svg lucideMoon class="size-4"></svg>
+          }
+        </button>
+      </div>
+    </div>
+  </header>
+  <main class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
+    <router-outlet />
+  </main>
+</div>
